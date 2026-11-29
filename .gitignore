@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+bridge/config.toml
+
+# Xcode
+ios/Config.xcconfig
+ios/AGRemote.xcodeproj/
+ios/AGRemote/Info.plist
+ios/AGRemote/AGRemote.entitlements
+DerivedData/
+xcuserdata/
+.DS_Store

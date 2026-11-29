@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ag-bridge"
+version = "0.1.0"
+description = "AG 遙控的電腦端橋接伺服器：用手機遠端操作 Google Antigravity CLI（agy）"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "aiohttp>=3.9",
+  "google-auth>=2.29",
+  "requests>=2.31",
+  "pyjwt[crypto]>=2.8",
+]
+
+[project.optional-dependencies]
+push = ["httpx[http2]>=0.27"]
+dev = ["pytest>=8", "pytest-aiohttp>=1.0"]
+
+[project.scripts]
+ag-bridge = "ag_bridge.__main__:main"
+
+[tool.setuptools]
+packages = ["ag_bridge"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

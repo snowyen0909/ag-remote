@@ -1,0 +1,59 @@
+# AG 遙控 橋接伺服器設定檔
+# 複製成 config.toml 後修改：  cp config.example.toml config.toml
+
+[server]
+# 只聽本機，再用 Tailscale Serve 或 Cloudflare Tunnel 提供 HTTPS 給手機。
+# 不要直接改成 0.0.0.0 開到公網。
+host = "127.0.0.1"
+port = 8787
+# 狀態資料（工作階段紀錄、裝置推播 token、簽章密鑰）存放位置
+state_dir = "~/.ag-bridge"
+
+[auth]
+# Google Cloud Console 建立的「iOS」OAuth 用戶端 ID（可填多個）
+google_client_ids = ["000000000000-xxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com"]
+# 只有這些 Gmail 帳號可以登入
+allowed_emails = ["you@gmail.com"]
+# App 登入後的有效天數
+token_days = 30
+
+[agy]
+binary = "agy"
+# 代理模式：auto（安全的動作自動執行）、default（指令一律要核准）、"" 不指定
+mode = "auto"
+# 預設模型，留空用 agy 的設定
+model = ""
+# 額外傳給 agy 的參數，例如 ["--sandbox"]
+extra_args = []
+# 如果你的 agy 版本在非終端機環境下不輸出（官方 issue #76），改成 true
+pty_stdout = false
+
+# 手機上只能選這裡列出的資料夾，避免被遠端指定任意路徑
+[[workspaces]]
+name = "我的專案"
+path = "~/code/my-project"
+
+# [[workspaces]]
+# name = "部落格"
+# path = "~/code/blog"
+
+[approvals]
+# 手機多久沒回應就視為拒絕（秒）。agy 端的 hook 逾時設為 300 秒，這個值要比它小。
+timeout_seconds = 240
+# 符合這些正規表示式的指令直接允許，不打擾手機
+auto_allow_commands = ['^git (status|diff|log)\b', '^ls( |$)', '^pwd$']
+# 手機核准後回給 agy 的決定："auto_approve" 或 "allow"
+allow_decision = "auto_approve"
+# 沒有任何手機連線、也沒有推播裝置時的處理："deny" 或 "ask"（交給 agy 自己的規則）
+when_no_device = "deny"
+
+[apns]
+# iOS 推播（需要 Apple Developer 帳號建立 .p8 金鑰）。沒有的話維持 false，
+# App 開著時仍會即時收到核准請求。
+enabled = false
+team_id = ""
+key_id = ""
+key_path = "~/.ag-bridge/AuthKey.p8"
+bundle_id = "com.example.agremote"
+# 用 Xcode 直接裝到手機時是 sandbox；TestFlight / App Store 版改 false
+sandbox = true

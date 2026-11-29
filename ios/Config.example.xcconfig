@@ -1,0 +1,11 @@
+// 複製成 Config.xcconfig 後填入（Config.xcconfig 已被 .gitignore 排除）
+
+// 你的 Bundle ID，例如 com.yourname.agremote（要跟橋接伺服器的 apns.bundle_id 一樣）
+APP_BUNDLE_ID = com.example.agremote
+// Apple Developer Team ID（Xcode > Settings > Accounts 可以看到）
+APP_TEAM_ID =
+
+// Google Cloud Console 建立的「iOS」OAuth 用戶端 ID
+GOOGLE_CLIENT_ID = 000000000000-xxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com
+// 上面那串反過來：com.googleusercontent.apps.000000000000-xxxxxxxxxxxxxxxxxxxxxxxx
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.000000000000-xxxxxxxxxxxxxxxxxxxxxxxx
