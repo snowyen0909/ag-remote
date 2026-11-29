@@ -1,5 +1,36 @@
 # AG 遙控
 
+這個 repo 有兩個版本：
+
+| 版本 | 資料夾 | 做法 |
+|---|---|---|
+| **網頁殼版（A）** | `shell/` | 原生 App 包住官方 https://antigravity.google.com，加上繁中翻譯與手機樣式。不用架伺服器。 |
+| 自架橋接版（B） | `bridge/` + `ios/` | 電腦上跑橋接伺服器，App 是完整原生介面。下面大部分說明是這個版本。 |
+
+## 網頁殼版：安裝 IPA
+
+每次 `shell/` 有變更，GitHub Actions 會自動編譯一份**未簽名**的 IPA。到 repo 的 **Actions → 打包 IPA → 最新一次 → Artifacts** 下載 `AGShell-unsigned-ipa`。
+
+未簽名的 IPA 要先用你的 Apple ID 重新簽名才能安裝：
+
+1. 電腦安裝 [Sideloadly](https://sideloadly.io/)（Windows / Mac），iPhone 用傳輸線接上電腦。
+2. 把 `AGShell-unsigned.ipa` 拖進 Sideloadly，輸入 Apple ID，按 Start。
+3. iPhone：**設定 → 隱私權與安全性 → 開發者模式** 打開（會要求重新開機）。再到 **設定 → 一般 → VPN 與裝置管理**，信任你的 Apple ID。
+4. 免費 Apple ID 簽的 App 7 天後會失效，再用 Sideloadly 簽一次即可。付費開發者帳號是 1 年。
+
+### 使用說明
+
+- 打開後就是官方的遠端控制頁。用你在電腦 Antigravity 登入的同一個 Google 帳號登入，登入狀態會保留。
+- 只翻譯按鈕、選單等介面文字。agy 的回覆、程式碼和終端機內容維持原文。
+- **設定 → 未翻譯的文字**：列出畫面上還沒翻到的英文，可以複製成 JSON 範本。填好中文後貼到 **自訂翻譯**，馬上生效。也可以直接改 `shell/AGShell/Web/zh-Hant.json`，推上 GitHub 就會重新打包。
+- 外部連結會用 Safari 開啟。往下拉可以重新整理。
+
+### 限制
+
+- **Google 登入可能被擋**：Google 會限制在 App 內嵌瀏覽器裡登入。如果看到「這個瀏覽器或應用程式可能不安全」，代表這條路走不通，請改用 Safari 的「加入主畫面」或自架橋接版（B）。
+- **沒有推播**：官方的推播只支援用 Safari「加入主畫面」的網頁 App，iOS 不讓內嵌瀏覽器收網頁推播。
+- 翻譯字典是依常見介面用語整理的，官方介面改版後可能需要補字。
+
 用 iPhone 遠端操作電腦上的 **Google Antigravity CLI（`agy`）**。介面全中文，用 Google 帳號登入，agy 要執行指令時會推播到手機，讓你按「允許／拒絕」。
 
 ```
