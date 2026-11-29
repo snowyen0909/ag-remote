@@ -209,11 +209,14 @@ final class ShellModel: NSObject, ObservableObject {
     private func configJSON() -> String {
         var dict: [String: String] = [:]
         var patterns: [[String]] = []
-        if let url = Bundle.main.url(forResource: "zh-Hant", withExtension: "json"),
-           let data = try? Data(contentsOf: url),
-           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            dict = obj["dict"] as? [String: String] ?? [:]
-            patterns = obj["patterns"] as? [[String]] ?? []
+        // 先載入社群字典（yiheng8023/antigravity-chinese，MIT），再用 AG 遙控 自己的翻譯覆蓋
+        for name in ["zh-Hant.community", "zh-Hant"] {
+            guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
+                  let data = try? Data(contentsOf: url),
+                  let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
+            dict.merge(obj["dict"] as? [String: String] ?? [:]) { _, new in new }
+            // 自己的規則放前面，優先比對
+            patterns = (obj["patterns"] as? [[String]] ?? []) + patterns
         }
         if let custom = Self.parseCustom(customDictJSON) {
             dict.merge(custom) { _, new in new }

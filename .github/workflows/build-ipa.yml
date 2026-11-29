@@ -21,6 +21,8 @@ jobs:
           node translate.test.mjs
           node agsource.test.mjs
           node combo.test.mjs
+          python3 ../tools/gen_extension.py
+          node extension.test.mjs
           python3 -c "import json; json.load(open('../AGShell/Web/default-source.json')); print('default-source.json 格式正確')"
 
       - name: 產生 Xcode 專案

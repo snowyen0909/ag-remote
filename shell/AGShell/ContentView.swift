@@ -1,12 +1,12 @@
 import SwiftUI
 import WebKit
 
-enum ShellMode: String { case native, web }
+enum ShellMode: String { case safari, native, web }
 
 struct ContentView: View {
     @EnvironmentObject private var model: ShellModel
     @State private var showSettings = false
-    @AppStorage("shellMode") private var mode: ShellMode = .native
+    @AppStorage("shellMode2") private var mode: ShellMode = .safari
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,6 +31,10 @@ struct ContentView: View {
                     NativeView()
                         .transition(.opacity)
                 }
+                if mode == .safari {
+                    SafariHomeView()
+                        .transition(.opacity)
+                }
             }
             modeBar
         }
@@ -47,7 +51,7 @@ struct ContentView: View {
         }
         // 第一次還沒登入時，原生畫面沒東西可看，自動切到網頁讓使用者登入
         .onChange(of: model.currentHost) { host in
-            if host.hasPrefix("accounts.") { mode = .web }
+            if host.hasPrefix("accounts.") && mode == .native { mode = .web }
         }
     }
 
@@ -70,7 +74,8 @@ struct ContentView: View {
 
     private var modeBar: some View {
         HStack(spacing: 0) {
-            modeButton("原生", icon: "bubble.left.and.text.bubble.right", selected: mode == .native,
+            modeButton("Safari", icon: "safari", selected: mode == .safari, badge: 0) { mode = .safari }
+            modeButton("App 內", icon: "bubble.left.and.text.bubble.right", selected: mode == .native,
                        badge: model.snapshot.approvals.count) { mode = .native }
             modeButton("網頁", icon: "globe", selected: mode == .web, badge: 0) { mode = .web }
             modeButton("設定", icon: "gearshape", selected: false, badge: 0) { showSettings = true }

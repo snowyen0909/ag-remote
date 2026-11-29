@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; padding: 16px; min-width: 260px; font: 16px -apple-system, "PingFang TC", sans-serif;
+         background: #0F172A; color: #F8FAFC; }
+  h1 { font-size: 17px; margin: 0 0 12px; }
+  label { display: flex; align-items: center; justify-content: space-between; min-height: 44px; gap: 12px;
+          border-bottom: 1px solid #334155; }
+  input[type=checkbox] { width: 22px; height: 22px; accent-color: #22C55E; }
+  p { color: #94A3B8; font-size: 13px; line-height: 1.5; }
+  a { display: block; text-align: center; margin-top: 12px; padding: 12px; border-radius: 12px;
+      background: #22C55E; color: #0F172A; font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+  <h1>AG 遙控</h1>
+  <label>介面翻成中文 <input type="checkbox" id="translate"></label>
+  <label>核准請求大按鈕 <input type="checkbox" id="overlay"></label>
+  <p>只對 antigravity.google.com 有作用。代理的回覆、程式碼和終端機內容維持原文。</p>
+  <a href="https://antigravity.google.com" target="_blank" rel="noopener">開啟 Antigravity</a>
+  <script src="popup.js"></script>
+</body>
+</html>

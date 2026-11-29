@@ -7,6 +7,23 @@
 | **網頁殼版（A）** | `shell/` | 原生 App 包住官方 https://antigravity.google.com，加上繁中翻譯與手機樣式。不用架伺服器。 |
 | 自架橋接版（B） | `bridge/` + `ios/` | 電腦上跑橋接伺服器，App 是完整原生介面。下面大部分說明是這個版本。 |
 
+## 網頁殼版：用法
+
+App 有三種用法，底部分頁切換：
+
+- **Safari（推薦）**：在 iPhone 內建的 Safari 開官方網頁，**沿用你在 Safari 已登入的 Google 帳號**。App 內附的 Safari 延伸功能會把介面翻成中文、改成手機排版，核准請求會在底部變成大按鈕。第一次要到「設定 → App → Safari → 延伸功能」打開「AG 遙控」，並允許 antigravity.google.com 與 antigravity.static.usercontent.goog。
+- **App 內**：原生介面，資料由「介面源」從官方網頁讀出（概念同「閱讀」App 的書源）。需要在 App 內另外登入一次。
+- **網頁**：App 內瀏覽器直接顯示中文化後的官方網頁。
+
+翻譯字典結合兩個來源：社群專案 [antigravity-chinese](https://github.com/yiheng8023/antigravity-chinese)（MIT，轉成台灣繁體，見 `THIRD_PARTY_NOTICES.md`），以及 `shell/AGShell/Web/zh-Hant.json`（優先）。更新社群字典：
+
+```bash
+git clone --depth 1 https://github.com/yiheng8023/antigravity-chinese /tmp/agc
+pip install opencc-python-reimplemented
+python3 shell/tools/import_community_dict.py /tmp/agc
+python3 shell/tools/gen_extension.py
+```
+
 ## 網頁殼版：安裝 IPA
 
 每次 `shell/` 有變更，GitHub Actions 會自動編譯一份**未簽名**的 IPA。到 repo 的 **Actions → 打包 IPA → 最新一次 → Artifacts** 下載 `AGShell-unsigned-ipa`。

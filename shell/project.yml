@@ -19,6 +19,8 @@ targets:
     scheme: {}
     sources:
       - AGShell
+    dependencies:
+      - target: AGShellExtension
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.snowyen.agshell
@@ -40,3 +42,32 @@ targets:
         NSCameraUsageDescription: 網頁需要使用相機時（例如上傳截圖）會詢問你。
         NSMicrophoneUsageDescription: 網頁需要語音輸入時會詢問你。
         NSPhotoLibraryUsageDescription: 讓你可以從相簿選擇圖片上傳到 Antigravity。
+
+  # Safari 延伸功能：在真正的 Safari 裡注入翻譯、手機排版、介面源與核准面板，
+  # 這樣可以沿用你在 Safari 已登入的 Google 帳號。
+  AGShellExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SafariExtension
+        excludes: ["Resources/**", "Info.plist"]
+      - path: SafariExtension/Resources
+        buildPhase: resources
+        excludes: ["_locales/**", "images/**"]
+      - path: SafariExtension/Resources/_locales
+        type: folder
+      - path: SafariExtension/Resources/images
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.snowyen.agshell.extension
+        PRODUCT_NAME: AGShellExtension
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+    info:
+      path: SafariExtension/Info.plist
+      properties:
+        CFBundleDisplayName: AG 遙控
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.web-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SafariWebExtensionHandler
