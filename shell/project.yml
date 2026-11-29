@@ -1,0 +1,42 @@
+# AG 遙控（網頁殼版）：把官方 https://antigravity.google.com 包成原生 App，加上中文翻譯。
+#   brew install xcodegen && xcodegen generate && open AGShell.xcodeproj
+# 或直接用 GitHub Actions（.github/workflows/build-ipa.yml）產生免簽名 IPA。
+name: AGShell
+options:
+  bundleIdPrefix: com.snowyen
+  deploymentTarget:
+    iOS: "16.4"
+  developmentLanguage: zh-Hant
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  AGShell:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources:
+      - AGShell
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.snowyen.agshell
+        PRODUCT_NAME: AGShell
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: AGShell/Info.plist
+      properties:
+        CFBundleDisplayName: AG 遙控
+        CFBundleDevelopmentRegion: zh-Hant
+        CFBundleLocalizations: [zh-Hant]
+        UILaunchScreen:
+          UIColorName: ""
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSCameraUsageDescription: 網頁需要使用相機時（例如上傳截圖）會詢問你。
+        NSMicrophoneUsageDescription: 網頁需要語音輸入時會詢問你。
+        NSPhotoLibraryUsageDescription: 讓你可以從相簿選擇圖片上傳到 Antigravity。

@@ -12,3 +12,12 @@ ios/AGRemote/AGRemote.entitlements
 DerivedData/
 xcuserdata/
 .DS_Store
+
+# 網頁殼版
+shell/AGShell.xcodeproj/
+shell/AGShell/Info.plist
+shell/build/
+shell/Payload/
+shell/*.ipa
+shell/tests/node_modules/
+shell/tests/package*.json

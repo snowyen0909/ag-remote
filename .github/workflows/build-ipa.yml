@@ -1,0 +1,51 @@
+name: 打包 IPA（網頁殼版）
+
+on:
+  push:
+    branches: [main]
+    paths: ["shell/**", ".github/workflows/build-ipa.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 測試翻譯腳本
+        working-directory: shell/tests
+        run: |
+          npm init -y >/dev/null
+          npm install --silent jsdom@24
+          node translate.test.mjs
+
+      - name: 產生 Xcode 專案
+        working-directory: shell
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: 編譯（不簽名）
+        working-directory: shell
+        run: |
+          set -o pipefail
+          xcodebuild -project AGShell.xcodeproj -scheme AGShell \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 80
+
+      - name: 包成 IPA
+        working-directory: shell
+        run: |
+          rm -rf Payload && mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/AGShell.app Payload/
+          zip -qry AGShell-unsigned.ipa Payload
+          ls -lh AGShell-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AGShell-unsigned-ipa
+          path: shell/AGShell-unsigned.ipa
+          retention-days: 30
