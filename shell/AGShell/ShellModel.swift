@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import UIKit
 import WebKit
@@ -8,8 +9,10 @@ final class ShellModel: NSObject, ObservableObject {
     static let home = URL(string: "https://antigravity.google.com")!
 
     /// 這些網域在 App 內開啟（Antigravity 與 Google 登入），其他連結交給 Safari
+    /// 實際的操作介面在 antigravity.static.usercontent.goog 的 iframe 裡
     static let inAppHosts = ["antigravity.google.com", "google.com", "gstatic.com",
-                             "googleusercontent.com", "googleapis.com", "antigravity.google"]
+                             "googleusercontent.com", "googleapis.com", "antigravity.google",
+                             "usercontent.goog"]
 
     @Published var progress: Double = 0
     @Published var isLoading = false
@@ -18,6 +21,16 @@ final class ShellModel: NSObject, ObservableObject {
     @Published var loadError: String?
     @Published var popup: WKWebView?
     @Published var missing: [String] = []
+
+    // 介面源
+    let sources = SourceStore()
+    @Published var snapshot: SourceSnapshot = .empty
+    @Published var sourceProblem: [String]?      // 介面源和網頁對不上時的說明
+    @Published var inspectDump: String?          // 介面源除錯：網頁結構
+    @Published var sourceConnected = false       // 引擎已在官方框架內啟動
+    private var sourceFrame: WKFrameInfo?
+    private var sourceSub: AnyCancellable?
+    private let sourceWorld = WKContentWorld.world(name: "agsource")
 
     @Published var translationEnabled: Bool {
         didSet {
@@ -45,8 +58,13 @@ final class ShellModel: NSObject, ObservableObject {
         customDictJSON = UserDefaults.standard.string(forKey: Keys.custom) ?? "{\n  \n}"
         missing = UserDefaults.standard.stringArray(forKey: Keys.missing) ?? []
         super.init()
+        // 介面源資訊變更時，讓畫面跟著更新
+        sourceSub = sources.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         webView = makeWebView()
         webView.load(URLRequest(url: Self.home))
+        Task {
+            if await sources.autoUpdate() { reloadSource() }
+        }
     }
 
     // MARK: - WebView
@@ -60,6 +78,7 @@ final class ShellModel: NSObject, ObservableObject {
         config.preferences.javaScriptCanOpenWindowsAutomatically = true
         installScripts(into: config.userContentController)
         config.userContentController.add(WeakScriptHandler(self), name: "agshell")
+        config.userContentController.add(WeakScriptHandler(self), contentWorld: sourceWorld, name: "agsource")
 
         let wv = WKWebView(frame: .zero, configuration: config)
         wv.navigationDelegate = self
@@ -101,6 +120,88 @@ final class ShellModel: NSObject, ObservableObject {
                let src = try? String(contentsOf: url, encoding: .utf8) {
                 ucc.addUserScript(WKUserScript(source: src, injectionTime: .atDocumentEnd, forMainFrameOnly: false))
             }
+        }
+        // 介面源引擎跑在獨立的 content world，不會和官方網頁自己的程式互相干擾
+        ucc.addUserScript(WKUserScript(source: "window.__AGSOURCE_RULES = \(sources.json);",
+                                       injectionTime: .atDocumentStart, forMainFrameOnly: false, in: sourceWorld))
+        if let url = Bundle.main.url(forResource: "agsource", withExtension: "js"),
+           let src = try? String(contentsOf: url, encoding: .utf8) {
+            ucc.addUserScript(WKUserScript(source: src, injectionTime: .atDocumentEnd,
+                                           forMainFrameOnly: false, in: sourceWorld))
+        }
+    }
+
+    // MARK: - 介面源
+
+    /// 換了介面源之後重新注入並重新載入
+    func reloadSource() {
+        snapshot = .empty
+        sourceProblem = nil
+        sourceConnected = false
+        sourceFrame = nil
+        installScripts(into: webView.configuration.userContentController)
+        webView.reload()
+    }
+
+    /// 呼叫框架裡的引擎：window.__agsource.run(cmd)
+    @discardableResult
+    func run(_ cmd: [String: Any]) async -> [String: Any]? {
+        guard let frame = sourceFrame else { return nil }
+        do {
+            let result = try await webView.callAsyncJavaScript(
+                "return window.__agsource ? window.__agsource.run(cmd) : null",
+                arguments: ["cmd": cmd], in: frame, contentWorld: sourceWorld)
+            return result as? [String: Any]
+        } catch {
+            return nil
+        }
+    }
+
+    func perform(_ action: String, on item: SourceItem, in list: String) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        Task { await run(["type": "itemAction", "list": list, "id": item.id, "index": item.index, "action": action]) }
+    }
+
+    func send(_ text: String) async -> Bool {
+        let r = await run(["type": "send", "text": text])
+        return (r?["ok"] as? Bool) == true
+    }
+
+    func stopAgent() { Task { await run(["type": "stop"]) } }
+
+    func globalAction(_ name: String) { Task { await run(["type": "global", "action": name]) } }
+
+    func inspect() async {
+        inspectDump = nil
+        if let r = await run(["type": "inspect"]), let dump = r["dump"] as? String {
+            inspectDump = dump
+        } else {
+            inspectDump = "還沒有連上官方介面的框架。請先確認「網頁」分頁已經顯示出 Antigravity 的畫面。"
+        }
+    }
+
+    fileprivate func receiveSource(_ body: Any, frame: WKFrameInfo) {
+        guard let msg = body as? [String: Any], let type = msg["type"] as? String else { return }
+        switch type {
+        case "hello":
+            sourceFrame = frame
+            sourceConnected = true
+            sourceProblem = nil
+        case "snapshot":
+            sourceFrame = frame
+            sourceConnected = true
+            guard let data = try? JSONSerialization.data(withJSONObject: msg),
+                  let snap = try? JSONDecoder().decode(SourceSnapshot.self, from: data) else { return }
+            snapshot = snap
+            if snap.ready { sourceProblem = nil }
+        case "incompatible":
+            let missing = msg["missing"] as? [String] ?? []
+            let notes = msg["notes"] as? [String] ?? []
+            sourceProblem = missing + notes
+        case "inspect":
+            inspectDump = msg["dump"] as? String
+        default:
+            break
         }
     }
 
@@ -191,6 +292,8 @@ final class ShellModel: NSObject, ObservableObject {
 extension ShellModel: WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async
         -> WKNavigationActionPolicy {
+        // iframe 內的載入一律放行，只有主畫面跳到外部網站才交給 Safari
+        if navigationAction.targetFrame?.isMainFrame == false { return .allow }
         guard let url = navigationAction.request.url, !Self.isInApp(url) else { return .allow }
         await UIApplication.shared.open(url)  // 外部連結、mailto、tel 等交給系統
         return .cancel
@@ -284,6 +387,11 @@ private final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         let body = message.body
-        Task { @MainActor in self.model?.receive(body) }
+        let frame = message.frameInfo
+        let name = message.name
+        Task { @MainActor in
+            if name == "agsource" { self.model?.receiveSource(body, frame: frame) }
+            else { self.model?.receive(body) }
+        }
     }
 }

@@ -1,0 +1,60 @@
+{
+  "name": "Antigravity 官方遠端控制",
+  "version": "2026.11.29-1",
+  "author": "AG 遙控",
+  "note": "第一版：只確認了 agy-send-button、surface-composer、agy-sidebar-row 這幾個類別名稱，其餘是依按鈕文字與常見結構推測。用 App 的「設定 → 介面源除錯」擷取結構後修正。",
+  "updateUrl": "",
+  "frame": { "hostSuffix": "usercontent.goog", "pathPrefix": "/web/" },
+  "ready": ".surface-composer, .agy-send-button, .agy-floating-composer-host",
+  "readyTimeoutMs": 25000,
+  "debounceMs": 250,
+
+  "global": {
+    "busy": { "selector": "button", "match": "^(stop|cancel generation|interrupt)$", "exists": true },
+    "instance": { "selector": "button", "match": "(this computer|computer|instance)" },
+    "greeting": { "selector": "h1, h2", "match": "what should we build" }
+  },
+
+  "globalActions": {
+    "newConversation": { "selector": "button, a", "match": "^(new (conversation|chat|agent|task)|\\+ ?new)$" },
+    "toggleSidebar": { "selector": "button", "match": "(toggle sidebar|sidebar|open sidebar)" }
+  },
+
+  "conversations": {
+    "list": ".agy-sidebar-row",
+    "fields": {
+      "title": ":self",
+      "active": { "selector": ":self", "attr": "aria-current" },
+      "status": { "selector": ":self", "map": { "running": "running", "working": "running", "waiting": "waiting_approval", "review": "waiting_approval", "error": "error", "failed": "error" }, "default": "idle" }
+    },
+    "actions": { "open": ":self" }
+  },
+
+  "messages": {
+    "list": "[data-message-id], [data-message-author-role], [data-testid*='message'], [class*='message-row'], [class*='turn-']",
+    "fields": {
+      "id": { "selector": ":self", "attr": "data-message-id" },
+      "role": { "selector": ":self", "attr": "data-message-author-role" },
+      "text": ":self"
+    }
+  },
+
+  "approvals": {
+    "list": "[role='dialog'], [role='alertdialog'], [class*='approval'], [class*='permission'], [class*='confirm']",
+    "match": "(run|allow|accept|approve|proceed|command)",
+    "fields": {
+      "text": { "selector": "code, pre, [class*='command']", "default": "" },
+      "title": { "selector": "h1, h2, h3, h4, [class*='title']" }
+    },
+    "actions": {
+      "allow": { "selector": "button", "match": "^(run|allow|accept|approve|proceed|yes|always allow|allow once)\\b" },
+      "deny": { "selector": "button", "match": "^(reject|deny|cancel|no|skip)\\b" }
+    }
+  },
+
+  "composer": {
+    "input": ".surface-composer textarea, .surface-composer [contenteditable='true'], .agy-floating-composer-host textarea, .agy-floating-composer-host [contenteditable='true'], textarea",
+    "send": ".agy-send-button",
+    "stop": { "selector": "button", "match": "^(stop|cancel generation|interrupt)$" }
+  }
+}

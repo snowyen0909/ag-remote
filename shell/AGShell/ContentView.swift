@@ -1,28 +1,41 @@
 import SwiftUI
 import WebKit
 
+enum ShellMode: String { case native, web }
+
 struct ContentView: View {
     @EnvironmentObject private var model: ShellModel
     @State private var showSettings = false
+    @AppStorage("shellMode") private var mode: ShellMode = .native
 
     var body: some View {
         VStack(spacing: 0) {
-            topBar
             ZStack(alignment: .top) {
-                WebViewHost(webView: model.webView)
-                    .ignoresSafeArea(.container, edges: .bottom)
-                if model.isLoading && model.progress < 1 {
-                    ProgressView(value: model.progress)
-                        .progressViewStyle(.linear)
-                        .tint(Palette.accent)
-                        .accessibilityLabel("載入中")
+                // 官方網頁一直留在畫面上（原生模式時被蓋住），這樣網頁裡的程式不會被系統暫停
+                VStack(spacing: 0) {
+                    webTopBar
+                    ZStack(alignment: .top) {
+                        WebViewHost(webView: model.webView)
+                        if model.isLoading && model.progress < 1 {
+                            ProgressView(value: model.progress)
+                                .progressViewStyle(.linear)
+                                .tint(Palette.accent)
+                                .accessibilityLabel("載入中")
+                        }
+                        if let err = model.loadError {
+                            ErrorOverlay(message: err) { model.reload() }
+                        }
+                    }
                 }
-                if let err = model.loadError {
-                    ErrorOverlay(message: err) { model.reload() }
+                if mode == .native {
+                    NativeView()
+                        .transition(.opacity)
                 }
             }
+            modeBar
         }
         .background(Palette.background.ignoresSafeArea())
+        .animation(.easeOut(duration: 0.2), value: mode)
         .sheet(isPresented: $showSettings) { SettingsView().environmentObject(model) }
         .fullScreenCover(isPresented: Binding(
             get: { model.popup != nil },
@@ -32,29 +45,61 @@ struct ContentView: View {
                 PopupView(webView: popup) { model.closePopup() }
             }
         }
+        // 第一次還沒登入時，原生畫面沒東西可看，自動切到網頁讓使用者登入
+        .onChange(of: model.currentHost) { host in
+            if host.hasPrefix("accounts.") { mode = .web }
+        }
     }
 
-    private var topBar: some View {
+    private var webTopBar: some View {
         HStack(spacing: 4) {
             barButton("chevron.backward", label: "上一頁") { model.goBack() }
                 .disabled(!model.canGoBack)
                 .opacity(model.canGoBack ? 1 : 0.35)
             barButton("house", label: "回首頁") { model.goHome() }
             Spacer()
-            VStack(spacing: 0) {
-                Text("AG 遙控").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.foreground)
-                if !model.currentHost.isEmpty && model.currentHost != ShellModel.home.host {
-                    Text(model.currentHost).font(.caption2).foregroundStyle(Palette.muted).lineLimit(1)
-                }
-            }
-            .accessibilityElement(children: .combine)
+            Text("官方網頁").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.foreground)
             Spacer()
             barButton("arrow.clockwise", label: "重新整理") { model.reload() }
-            barButton("gearshape", label: "設定") { showSettings = true }
+            Color.clear.frame(width: Palette.minTap, height: Palette.minTap)
         }
         .padding(.horizontal, 4)
-        .background(Palette.bar.ignoresSafeArea(edges: .top))
+        .background(Palette.bar)
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.border.opacity(0.6)).frame(height: 0.5) }
+    }
+
+    private var modeBar: some View {
+        HStack(spacing: 0) {
+            modeButton("原生", icon: "bubble.left.and.text.bubble.right", selected: mode == .native,
+                       badge: model.snapshot.approvals.count) { mode = .native }
+            modeButton("網頁", icon: "globe", selected: mode == .web, badge: 0) { mode = .web }
+            modeButton("設定", icon: "gearshape", selected: false, badge: 0) { showSettings = true }
+        }
+        .padding(.top, 4)
+        .background(Palette.bar.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(Palette.border.opacity(0.6)).frame(height: 0.5) }
+    }
+
+    private func modeButton(_ title: String, icon: String, selected: Bool, badge: Int,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Image(systemName: icon).font(.system(size: 19))
+                    .overlay(alignment: .topTrailing) {
+                        if badge > 0 {
+                            Text("\(badge)").font(.caption2.bold()).foregroundStyle(.white)
+                                .padding(.horizontal, 5).background(Palette.destructive, in: Capsule())
+                                .offset(x: 10, y: -6)
+                        }
+                    }
+                Text(title).font(.caption2)
+            }
+            .foregroundStyle(selected ? Palette.accent : Palette.muted)
+            .frame(maxWidth: .infinity, minHeight: Palette.minTap)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(badge > 0 ? "\(title)，\(badge) 個待核准" : title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func barButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {

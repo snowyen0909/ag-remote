@@ -94,6 +94,8 @@
       return;
     }
     if (!original.has(node)) original.set(node, src);
+    // 記下原文，讓介面源引擎可以用英文原文比對按鈕
+    if (parent.childNodes.length === 1) parent.setAttribute("data-agshell-o", src.trim());
     var lead = src.match(/^\s*/)[0], tail = src.match(/\s*$/)[0];
     var value = lead + out + tail;
     if (node.nodeValue !== value) node.nodeValue = value;
@@ -144,6 +146,7 @@
       if (n.nodeType === 3 && original.has(n)) {
         n.nodeValue = original.get(n);
         original.delete(n);
+        if (n.parentElement) n.parentElement.removeAttribute("data-agshell-o");
       } else if (n.nodeType === 1) {
         ATTRS.forEach(function (a) {
           var store = "data-agshell-" + a;
